@@ -135,11 +135,15 @@ async function generateAccessControlSubquery(view) {
     if (accessControlEnabled === true) {
         const accessControlLabelColumn = view.accessControl.labelColumn;
         const accessControlLabelColumnDelimiter = view.accessControl.labelColumnDelimiter;
+        if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(accessControlLabelColumn || '')) {
+            throw new Error(`Invalid accessControl labelColumn identifier: ${accessControlLabelColumn}`);
+        }
         let sql = "EXISTS (\n";
         let query = "";
         let useNesting = accessControlLabelColumnDelimiter && accessControlLabelColumnDelimiter.length > 0;
         if (useNesting === true) {
-            query += `SELECT 1 FROM UNNEST(SPLIT(CAST(s.${accessControlLabelColumn} AS STRING), "${accessControlLabelColumnDelimiter}")) AS flattenedLabel\n`;
+            const escapedDelimiter = String(accessControlLabelColumnDelimiter).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+            query += `SELECT 1 FROM UNNEST(SPLIT(CAST(s.${accessControlLabelColumn} AS STRING), "${escapedDelimiter}")) AS flattenedLabel\n`;
             query += `JOIN \`${view.projectId}.${cfg.cdsDatasetId}.${cfg.cdsCurrentUserPermissionViewId}\` e ON LOWER(CAST(flattenedLabel AS STRING)) = LOWER(e.tag)\n`;
             query += `WHERE\n\t(e.isTableBased IS false AND LOWER(e.datasetId) = '${view.datasetId.toLowerCase()}') OR\n`;
             query += `\t(e.isTableBased IS true AND LOWER(e.datasetId) = '${view.datasetId.toLowerCase()}' AND LOWER(e.tableId) = '${view.name.toLowerCase()}')\n`;

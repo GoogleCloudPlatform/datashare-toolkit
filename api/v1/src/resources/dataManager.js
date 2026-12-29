@@ -69,7 +69,8 @@ async function getConfiguration(projectId) {
  * @param  {} role
  */
 async function getDashboardCounts(projectId, email, role) {
-    let counts = dsCache.get(dashboardCacheKey);
+    const cacheKey = `${projectId}:${role}:${dashboardCacheKey}`;
+    let counts = dsCache.get(cacheKey);
     if (counts == undefined) {
         counts = {};
         if (role === 'admin') {
@@ -113,7 +114,7 @@ async function getDashboardCounts(projectId, email, role) {
             }
 
             if (counts) {
-                dsCache.set(dashboardCacheKey, counts, 60);
+                dsCache.set(cacheKey, counts, 60);
             }
         }
     }
