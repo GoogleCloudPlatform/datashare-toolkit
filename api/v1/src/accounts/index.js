@@ -1116,7 +1116,13 @@ accounts.post('/accounts::custom', async (req, res) => {
         }
         case "activate": {
             const token = req.body['x-gcp-marketplace-token'];
-            const email = req.body.email;
+            const email = res.locals.email;
+            if (!email) {
+                return res.status(401).json({ success: false, code: 401, errors: ['Missing authenticated user email'] });
+            }
+            if (req.body.email && req.body.email.toLowerCase() !== email.toLowerCase()) {
+                return res.status(403).json({ success: false, code: 403, errors: ['Email mismatch with authenticated user'] });
+            }
             const reason = req.body.reason;
             console.log(`Activate called for project ${projectId}, token: ${token}, body: ${JSON.stringify(req.body)}`);
 

@@ -99,7 +99,7 @@ async function isAuthenticated(req, res, next) {
     try {
         const decodedToken = await fbAdmin.auth().tenantManager().authForTenant(config.tenantId).verifyIdToken(token);
         // console.debug("decodedToken", JSON.stringify(decodedToken))
-        res.locals = { ...res.locals, uid: decodedToken.uid, role: decodedToken.role, email: decodedToken.email }
+        res.locals = { ...res.locals, uid: decodedToken.uid, role: decodedToken.role, email: decodedToken.email, emailVerified: decodedToken.email_verified === true }
         return next();
     }
     catch (err) {
@@ -120,10 +120,10 @@ async function setCustomUserClaims(req, res, next) {
 
     const adminRole = 'admin';
     const forceTokenRefreshHeader = 'x-gcp-needs-token-refresh';
-    const { role, email, uid } = res.locals;
+    const { role, email, uid, emailVerified } = res.locals;
 
     let isProducer = false;
-    if (config.dataProducers) {
+    if (emailVerified === true && config.dataProducers) {
         for (const p of config.dataProducers) {
             if (p.toLowerCase() === email.toLowerCase()) {
                 isProducer = true;
